@@ -1,0 +1,12 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Vinculación: solo quien inició sesión crea el doc; la app lo lee con el código secreto y lo borra.
+    match /links/{code} {
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid
+                    && code.matches('FCE-pR5:[A-Z2-9]{10}');
+      allow get, delete: if true;
+      allow list, update: if false;
+    }
+  }
+}

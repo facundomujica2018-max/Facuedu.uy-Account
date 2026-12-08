@@ -1,0 +1,18 @@
+{
+  "name": "facuedu-account",
+  "productName": "Facuedu.uy Account",
+  "version": "1.0.0",
+  "description": "Cuenta de Facuedu.uy",
+  "author": "Facuedu <facuedu@users.noreply.github.com>",
+  "homepage": "https://github.com/Fac-u1",
+  "main": "main.js",
+  "scripts": { "start": "electron .", "dist": "electron-builder" },
+  "devDependencies": { "electron": "^33.0.0", "electron-builder": "^25.1.8" },
+  "build": {
+    "appId": "uy.facuedu.account",
+    "files": ["main.js", "preload.js", "renderer/**/*", "config.json"],
+    "win": { "target": "nsis" },
+    "mac": { "target": ["dmg", "pkg"], "category": "public.app-category.utilities" },
+    "linux": { "target": ["AppImage", "deb"], "category": "Utility" }
+  }
+}
