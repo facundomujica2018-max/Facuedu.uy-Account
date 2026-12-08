@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Colaboraciones Facuedu.uy</title>
+<script src="https://web.squarecdn.com/v1/square.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+  :root { --bg:#f5f7fb; --surface:#fff; --text:#1d2433; --muted:#6b7388; --primary:#2563eb; --primary-dark:#1e4fc2; --border:#e3e7f0; --error:#b91c1c; --ok:#15803d; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f1420; --surface:#182033; --text:#e8ecf5; --muted:#97a0b5; --primary:#3b82f6; --primary-dark:#2563eb; --border:#26304a; --error:#f87171; --ok:#4ade80; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); padding-bottom: env(safe-area-inset-bottom,0px); }
+  header { background:var(--primary); color:#fff; padding:14px 16px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:2px 0 0; font-size:13px; opacity:.9; }
+  main { padding:12px; max-width:560px; margin:0 auto; }
+  h2.grupo { font-size:18px; margin:18px 4px 8px; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:14px; }
+  .card h3 { margin:0 0 4px; font-size:16px; }
+  .desc { margin:0 0 12px; font-size:14px; color:var(--muted); }
+  .planes { display:grid; gap:10px; }
+  @media (min-width:420px) { .planes { grid-template-columns:1fr 1fr; } }
+  .plan { border:1px solid var(--border); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:6px; }
+  .plan .nombre { font-weight:600; font-size:14px; }
+  .plan .precio { font-size:20px; font-weight:700; }
+  .plan .uyu { font-size:13px; color:var(--muted); }
+  .plan .detalle { font-size:13px; color:var(--muted); }
+  button, .btn { font:inherit; font-weight:600; border:none; border-radius:10px; padding:12px; min-height:44px; cursor:pointer; background:var(--primary); color:#fff; width:100%; text-align:center; display:block; }
+  button:disabled { opacity:.5; cursor:default; }
+  button.ghost { background:transparent; color:var(--primary); border:1px solid var(--border); margin-top:10px; }
+  button.small { width:auto; min-height:36px; padding:6px 12px; font-size:14px; }
+  button.oauth { background:var(--surface); color:var(--text); border:1px solid var(--border); margin-top:8px; }
+  input { font:inherit; width:100%; padding:12px; border:1px solid var(--border); border-radius:10px; background:var(--surface); color:var(--text); margin-top:8px; }
+  #card-container { min-height:90px; margin:12px 0; }
+  .msg { font-size:14px; min-height:20px; margin:10px 0 0; white-space:pre-wrap; }
+  .error { color:var(--error); } .ok { color:var(--ok); }
+  .metodos { display:grid; gap:8px; margin-top:12px; }
+  .comprobante { font-size:22px; font-weight:700; letter-spacing:1px; margin:8px 0; }
+  [hidden] { display:none !important; }
+  #modal { position:fixed; inset:0; background:rgba(0,0,0,.5); display:flex; align-items:flex-end; justify-content:center; z-index:50; }
+  #modal .panel { background:var(--surface); width:100%; max-width:560px; border-radius:18px 18px 0 0; padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px)); max-height:90vh; overflow:auto; }
+  .sep { text-align:center; color:var(--muted); font-size:13px; margin:14px 0 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Colaboraciones Facuedu.uy</h1>
+    <p id="cuenta">Montos en pesos uruguayos (UYU) para efectivo y en dólares (USD) para tarjeta</p>
+  </div>
+  <button id="btn-cuenta" class="small" type="button">Entrar</button>
+</header>
+
+<main>
+  <section id="catalogo"></section>
+
+  <section id="pago" class="card" hidden>
+    <h3 id="resumen"></h3>
+    <div class="metodos">
+      <button id="btn-elegir-tarjeta" type="button">Pagar con tarjeta</button>
+      <button id="btn-elegir-efectivo" type="button" class="ghost">Pagar en efectivo</button>
+    </div>
+
+    <div id="bloque-tarjeta" hidden>
+      <div id="card-container"></div>
+      <button id="btn-pagar" type="button">Pagar</button>
+    </div>
+
+    <div id="bloque-efectivo" hidden>
+      <p class="desc">Al confirmar se genera tu número de comprobante. Tenés 3 días para llevar el efectivo.</p>
+      <button id="btn-confirmar-efectivo" type="button">Confirmar colaboración en efectivo</button>
+    </div>
+
+    <p id="estado" class="msg" role="status"></p>
+    <button class="ghost" id="btn-volver" type="button">Cambiar plan</button>
+  </section>
+
+  <section class="card" id="newsletter">
+    <h3>Newsletter</h3>
+    <p class="desc">Recibí novedades de Facuedu.uy en tu correo.</p>
+    <form id="form-news">
+      <input id="news-email" type="email" placeholder="tu@correo.com" required autocomplete="email">
+      <button type="submit" style="margin-top:10px;">Suscribirme</button>
+    </form>
+    <p id="msg-news" class="msg" role="status"></p>
+  </section>
+</main>
+
+<!-- Login opcional -->
+<div id="modal" hidden>
+  <div class="panel">
+    <h3 id="modal-titulo">Entrar</h3>
+    <p class="desc">Opcional: podés colaborar sin cuenta.</p>
+    <button class="oauth" type="button" data-oauth="google">Continuar con Google</button>
+    <div class="sep">o con correo</div>
+    <form id="form-login">
+      <input id="login-email" type="email" placeholder="Correo" required autocomplete="email">
+      <input id="login-pass" type="password" placeholder="Contraseña" required minlength="6" autocomplete="current-password">
+      <button type="submit" style="margin-top:10px;" id="btn-login-submit">Entrar</button>
+    </form>
+    <button class="ghost" type="button" id="btn-cambiar-modo">Crear cuenta nueva</button>
+    <button class="ghost" type="button" id="btn-cerrar-modal">Cerrar</button>
+    <p id="msg-login" class="msg" role="status"></p>
+  </div>
+</div>
+
+<script>
+  // Clave publishable: es pública. Nunca pongas la secret ni la service role aquí.
+  const CONFIG = {
+    SUPABASE_URL: "https://pwjtnporpwawmafajrca.supabase.co",
+    SUPABASE_ANON_KEY: "sb_publishable_0OAJl17RJbmmsYaRKa-LMQ_hzA-M-yP",
+    API_URL: "https://pwjtnporpwawmafajrca.supabase.co/functions/v1/tienda",
+  };
+
+  // usd: centavos (tarjeta). uyu: pesos (efectivo), si el plan lo admite.
+  const PRODUCTOS = [
+    {
+      id: "juegos", titulo: "Facuedu Games",
+      descripcion: "La parte de juegos del proyecto. Colaborar acá es apoyar directamente lo que se está desarrollando.",
+      planes: [
+        { id: "basica",     nombre: "Colaboración básica",     usd: 125, uyu: 50,  detalle: "El primer empujón: un aporte chico y directo a los juegos." },
+        { id: "importante", nombre: "Colaboración importante", usd: 611, uyu: 245, detalle: "El plan más fuerte de Facuedu Games, para empujar de lleno." },
+      ],
+    },
+    {
+      id: "facuedu-uy", titulo: "El sitio Facuedu.uy",
+      descripcion: "El sitio del proyecto. Tus aportes lo mantienen online y lo hacen crecer.",
+      planes: [
+        { id: "basica",     nombre: "Colaboración básica",     usd: 50,  uyu: 20,  detalle: "Para empezar: el aporte más chico de todo el sitio." },
+        { id: "comun",      nombre: "Colaboración común",      usd: 249, uyu: 100, detalle: "El plan del medio: sostiene el sitio de forma constante." },
+        { id: "importante", nombre: "Colaboración importante", usd: 748, uyu: 300, detalle: "El aporte más grande para el sitio de Facuedu.uy." },
+      ],
+    },
+    {
+      id: "navegadore", titulo: "Facuedu.uy AYUDA Navegadore", descripcion: "Colaboración de la línea Navegadore de Facuedu.uy.",
+      planes: [ { id: "basica", nombre: "Colaboración básica", usd: 125 }, { id: "premium", nombre: "Colaboración premium", usd: 249 } ],
+    },
+    {
+      id: "navegadore-lite", titulo: "Facuedu.uy AYUDA Navegadore lite", descripcion: "Colaboración de la versión lite de Navegadore.",
+      planes: [ { id: "basica", nombre: "Colaboración básica", usd: 125 }, { id: "premium", nombre: "Colaboración premium", usd: 249 } ],
+    },
+    {
+      id: "ayuda", titulo: "Facuedu.uy AYUDA", descripcion: "Colaboración del programa de ayuda de Facuedu.uy.",
+      planes: [ { id: "basica", nombre: "Colaboración básica", usd: 125 }, { id: "premium", nombre: "Colaboración premium", usd: 249 } ],
+    },
+    {
+      id: "sitios-web", titulo: "Creación de sitios web", descripcion: "Colaboración para la creación de sitios web.",
+      planes: [ { id: "basica", nombre: "Colaboración básica", usd: 125 }, { id: "premium", nombre: "Colaboración premium", usd: 249 } ],
+    },
+  ];
+
+  const $ = (s) => document.querySelector(s);
+  const dolares = (centavos) => "USD " + (centavos / 100).toFixed(2).replace(".", ",");
+  const pesos = (n) => "$" + n + " UYU";
+
+  const sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+  let payments = null, card = null, seleccion = null, sesion = null, modoRegistro = false;
+
+  function mostrar(sel, texto, esError = false) {
+    const el = $(sel);
+    el.textContent = texto;
+    el.classList.toggle("error", esError);
+    el.classList.toggle("ok", !esError && !!texto);
+  }
+
+  function describirError(err) {
+    const d = err?.errors?.[0];
+    return (d?.detail || err?.message || String(err)) + (d?.code ? `\n(código: ${d.code})` : "");
+  }
+
+  // ---------- Cuenta ----------
+  function pintarCuenta() {
+    $("#btn-cuenta").textContent = sesion ? "Salir" : "Entrar";
+    if (sesion) $("#cuenta").textContent = sesion.user.email;
+  }
+  sb.auth.onAuthStateChange((_e, s) => { sesion = s; pintarCuenta(); });
+  sb.auth.getSession().then(({ data }) => { sesion = data.session; pintarCuenta(); });
+
+  $("#btn-cuenta").addEventListener("click", async () => {
+    if (sesion) await sb.auth.signOut();
+    else { $("#modal").hidden = false; mostrar("#msg-login", ""); }
+  });
+  $("#btn-cerrar-modal").addEventListener("click", () => { $("#modal").hidden = true; });
+  $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") $("#modal").hidden = true; });
+  $("#btn-cambiar-modo").addEventListener("click", () => {
+    modoRegistro = !modoRegistro;
+    $("#modal-titulo").textContent = modoRegistro ? "Crear cuenta" : "Entrar";
+    $("#btn-login-submit").textContent = modoRegistro ? "Crear cuenta" : "Entrar";
+    $("#btn-cambiar-modo").textContent = modoRegistro ? "Ya tengo cuenta" : "Crear cuenta nueva";
+  });
+  document.querySelectorAll("[data-oauth]").forEach((b) => {
+    b.addEventListener("click", async () => {
+      const { error } = await sb.auth.signInWithOAuth({ provider: b.dataset.oauth, options: { redirectTo: location.origin + location.pathname } });
+      if (error) mostrar("#msg-login", error.message, true);
+    });
+  });
+  $("#form-login").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = $("#login-email").value.trim();
+    const password = $("#login-pass").value;
+    mostrar("#msg-login", "Procesando…");
+    const { error } = modoRegistro
+      ? await sb.auth.signUp({ email, password })
+      : await sb.auth.signInWithPassword({ email, password });
+    if (error) return mostrar("#msg-login", error.message, true);
+    if (modoRegistro) return mostrar("#msg-login", "Cuenta creada. Revisá tu correo si hace falta confirmarla.");
+    $("#modal").hidden = true;
+  });
+
+  // ---------- Catálogo ----------
+  function renderCatalogo() {
+    const cont = $("#catalogo");
+    cont.innerHTML = "";
+    const grupos = [
+      { titulo: "Los proyectos", items: PRODUCTOS.slice(0, 2) },
+      { titulo: "Otras colaboraciones", items: PRODUCTOS.slice(2) },
+    ];
+    grupos.forEach((g) => {
+      const h = document.createElement("h2");
+      h.className = "grupo";
+      h.textContent = g.titulo;
+      cont.appendChild(h);
+      g.items.forEach((prod) => {
+        const art = document.createElement("article");
+        art.className = "card";
+        art.innerHTML = `<h3></h3><p class="desc"></p><div class="planes"></div>`;
+        art.querySelector("h3").textContent = prod.titulo || prod.nombre;
+        art.querySelector(".desc").textContent = prod.descripcion;
+        const planes = art.querySelector(".planes");
+        prod.planes.forEach((plan) => {
+          const box = document.createElement("div");
+          box.className = "plan";
+          box.innerHTML = `<div class="nombre"></div><div class="precio"></div><div class="uyu"></div><div class="detalle"></div><button type="button">Elegir</button>`;
+          box.querySelector(".nombre").textContent = plan.nombre;
+          box.querySelector(".precio").textContent = dolares(plan.usd);
+          box.querySelector(".uyu").textContent = plan.uyu ? "Efectivo: " + pesos(plan.uyu) : "Solo con tarjeta";
+          box.querySelector(".detalle").textContent = plan.detalle || "";
+          box.querySelector("button").addEventListener("click", () => elegir(prod, plan));
+          planes.appendChild(box);
+        });
+        cont.appendChild(art);
+      });
+    });
+  }
+
+  // ---------- Elegir plan y método ----------
+  function elegir(prod, plan) {
+    seleccion = { productoId: prod.id, planId: plan.id, plan, nombre: prod.titulo || prod.nombre };
+    $("#resumen").textContent = `${seleccion.nombre} · ${plan.nombre}`;
+    $("#btn-elegir-efectivo").hidden = !plan.uyu;
+    $("#bloque-tarjeta").hidden = true;
+    $("#bloque-efectivo").hidden = true;
+    $("#btn-elegir-tarjeta").textContent = `Pagar con tarjeta · ${dolares(plan.usd)}`;
+    mostrar("#estado", "");
+    $("#pago").hidden = false;
+    $("#pago").scrollIntoView({ behavior: "smooth" });
+  }
+
+  $("#btn-elegir-efectivo").addEventListener("click", () => {
+    $("#bloque-tarjeta").hidden = true;
+    $("#bloque-efectivo").hidden = false;
+    mostrar("#estado", "Efectivo: " + pesos(seleccion.plan.uyu) + " en Ciudad de la Costa, Canelones.");
+  });
+
+  $("#btn-elegir-tarjeta").addEventListener("click", async () => {
+    $("#bloque-efectivo").hidden = true;
+    $("#bloque-tarjeta").hidden = false;
+    mostrar("#estado", "");
+    if (!payments) {
+      mostrar("#estado", "El SDK de Square no se cargó. Revisá la conexión y que la página esté en HTTPS.", true);
+      return;
+    }
+    if (!card) {
+      try {
+        mostrar("#estado", "Cargando formulario de tarjeta…");
+        card = await payments.card();
+        await card.attach("#card-container");
+        mostrar("#estado", "");
+        $("#btn-pagar").textContent = `Pagar ${dolares(seleccion.plan.usd)}`;
+      } catch (err) {
+        console.error("Error de Square al cargar la tarjeta:", err);
+        mostrar("#estado", "No se pudo cargar el formulario de tarjeta:\n" + describirError(err), true);
+        card = null;
+      }
+    }
+  });
+
+  function headers() {
+    const h = { "Content-Type": "application/json" };
+    if (sesion) h.Authorization = "Bearer " + sesion.access_token;
+    return h;
+  }
+
+  async function pagarTarjeta() {
+    const btn = $("#btn-pagar");
+    if (!card) return;
+    btn.disabled = true;
+    mostrar("#estado", "Procesando el pago…");
+    try {
+      const res = await card.tokenize();
+      if (res.status !== "OK") throw new Error(res.errors?.[0]?.message || "Revisá los datos de la tarjeta.");
+      const r = await fetch(CONFIG.API_URL + "/pagar", {
+        method: "POST", headers: headers(),
+        body: JSON.stringify({ token: res.token, productoId: seleccion.productoId, planId: seleccion.planId, metodo: "tarjeta" }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error || "El pago no se pudo procesar.");
+      mostrar("#estado", `¡Pago aprobado! Comprobante: ${data.comprobante}`);
+      btn.hidden = true;
+    } catch (err) {
+      console.error("Error al pagar:", err);
+      mostrar("#estado", err.message || "Error al procesar el pago.", true);
+      btn.disabled = false;
+    }
+  }
+  $("#btn-pagar").addEventListener("click", pagarTarjeta);
+
+  async function confirmarEfectivo() {
+    const btn = $("#btn-confirmar-efectivo");
+    btn.disabled = true;
+    mostrar("#estado", "Registrando tu colaboración…");
+    try {
+      const r = await fetch(CONFIG.API_URL + "/pagar", {
+        method: "POST", headers: headers(),
+        body: JSON.stringify({ productoId: seleccion.productoId, planId: seleccion.planId, metodo: "efectivo" }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error || "No se pudo registrar la colaboración.");
+      const limite = new Date(data.venceAt).toLocaleString("es-UY", { dateStyle: "medium", timeStyle: "short" });
+      $("#estado").classList.remove("error");
+      $("#estado").classList.add("ok");
+      $("#estado").innerHTML = "";
+      const bloque = document.createElement("div");
+      bloque.innerHTML = `
+        <div>Tu número de comprobante:</div>
+        <div class="comprobante"></div>
+        <div>Monto a pagar en efectivo: <b></b></div>
+        <div>Plazo para llevar el efectivo: <b></b></div>
+        <div>Dirección de entrega: <b></b></div>
+        <p><a class="btn" target="_blank" rel="noopener"></a></p>`;
+      bloque.querySelector(".comprobante").textContent = data.comprobante;
+      bloque.querySelectorAll("b")[0].textContent = pesos(data.montoUyu);
+      bloque.querySelectorAll("b")[1].textContent = limite;
+      bloque.querySelectorAll("b")[2].textContent = data.direccion;
+      const link = bloque.querySelector("a");
+      link.href = data.mapsUrl;
+      link.textContent = "Ver la dirección en Google Maps";
+      $("#estado").appendChild(bloque);
+      $("#bloque-efectivo").hidden = true;
+    } catch (err) {
+      mostrar("#estado", err.message, true);
+      btn.disabled = false;
+    }
+  }
+  $("#btn-confirmar-efectivo").addEventListener("click", confirmarEfectivo);
+
+  $("#btn-volver").addEventListener("click", () => {
+    $("#pago").hidden = true;
+    $("#catalogo").scrollIntoView({ behavior: "smooth" });
+  });
+
+  // ---------- Newsletter ----------
+  $("#form-news").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    mostrar("#msg-news", "Enviando…");
+    try {
+      const r = await fetch(CONFIG.API_URL + "/newsletter", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: $("#news-email").value, origen: "tienda" }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error || "No se pudo completar la suscripción.");
+      mostrar("#msg-news", "¡Listo! Te suscribiste a la newsletter.", false);
+      $("#news-email").value = "";
+    } catch (err) {
+      mostrar("#msg-news", err.message, true);
+    }
+  });
+
+  // ---------- Inicio ----------
+  async function iniciar() {
+    renderCatalogo();
+    if (typeof Square === "undefined") return mostrar("#estado", "El SDK de Square no se cargó (¿página en HTTPS?).", true);
+    try {
+      const r = await fetch(CONFIG.API_URL + "/config");
+      if (!r.ok) throw new Error("El servidor no devolvió la configuración (HTTP " + r.status + ").");
+      const cfg = await r.json();
+      payments = Square.payments(cfg.appId, cfg.locationId);
+    } catch (err) {
+      console.error("Error al inicializar Square:", err);
+    }
+  }
+  iniciar();
+</script>
+</body>
+</html>
