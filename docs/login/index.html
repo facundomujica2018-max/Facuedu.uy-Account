@@ -1,0 +1,27 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Iniciar sesión · Facuedu.uy</title>
+<style>:root{--bg:#f2f5f3;--c:#fff;--ink:#13222c;--ac:#1d6b57;--l:#d8e0dc}@media(prefers-color-scheme:dark){:root{--bg:#0f1a20;--c:#17262e;--ink:#e8f0ed;--ac:#4fc4a0;--l:#26383f}}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{background:var(--c);border:1px solid var(--l);border-radius:12px;padding:26px;width:min(420px,92vw)}h1{font-size:22px;margin:0 0 6px}
+button,input{font:inherit;width:100%;padding:10px;border-radius:8px;border:1px solid var(--l);margin:6px 0;background:var(--bg);color:var(--ink)}
+button{background:var(--ac);color:#fff;border:0;cursor:pointer}button.s{background:transparent;color:var(--ink);border:1px solid var(--l)}
+#msg{min-height:24px;font-size:14px}.hide{display:none}</style></head><body><main>
+<h1>Facuedu.uy</h1><p id="msg"></p>
+<section id="a"><button id="g">Continuar con Google</button><input id="em" type="email" placeholder="tu@correo.com" autocomplete="email"><button class="s" id="ml">Enviarme un enlace mágico</button></section>
+<section id="b" class="hide"><p>Pegá el código que aparece en la app (empieza con <b>FCE-pR5:</b>)</p><input id="cd" placeholder="FCE-pR5:XXXXXXXXXX" autocomplete="off"><button id="lk">Vincular con la app</button></section>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,doc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyAgvjexi9aGWuelBY21pSSvX-IqbRaR1sA",authDomain:"facueducorporation.firebaseapp.com",projectId:"facueducorporation",storageBucket:"facueducorporation.firebasestorage.app",messagingSenderId:"413505768292",appId:"1:413505768292:web:177055456a55c50d988871"});
+const auth=getAuth(app),db=getFirestore(app),$=s=>document.querySelector(s),say=t=>$('#msg').textContent=t;let method='google';
+$('#g').onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>say('No se pudo iniciar con Google: '+e.code));
+$('#ml').onclick=async()=>{const e=$('#em').value.trim();if(!e)return say('Escribí tu correo.');
+ try{await sendSignInLinkToEmail(auth,e,{url:location.origin+location.pathname,handleCodeInApp:true});localStorage.fceEmail=e;say('Te enviamos un enlace. Abrilo en este mismo navegador.')}catch(x){say('No se pudo enviar el enlace: '+x.code)}};
+if(isSignInWithEmailLink(auth,location.href)){method='enlace mágico';const e=localStorage.fceEmail||prompt('Confirmá tu correo');
+ signInWithEmailLink(auth,e,location.href).then(()=>history.replaceState({},'',location.pathname)).catch(x=>say('Enlace inválido o vencido: '+x.code))}
+onAuthStateChanged(auth,u=>{if(!u)return;$('#a').classList.add('hide');$('#b').classList.remove('hide');say('Hola, '+(u.displayName||u.email)+'. Falta vincular la app.')});
+$('#lk').onclick=async()=>{const u=auth.currentUser,c=$('#cd').value.trim().toUpperCase().replace('FCE-PR5:','FCE-pR5:');
+ if(!/^FCE-pR5:[A-Z2-9]{10}$/.test(c))return say('El código no es válido. Copialo tal cual aparece en la app.');
+ try{await setDoc(doc(db,'links',c),{uid:u.uid,email:u.email,displayName:u.displayName||'',photoURL:u.photoURL||'',method,at:serverTimestamp()});
+ $('#b').classList.add('hide');say('¡Listo! Ya podés cerrar esta ventana: tu cuenta quedó vinculada en la app.')}catch(x){say('No se pudo vincular: '+x.code)}};
+</script></main></body></html>
