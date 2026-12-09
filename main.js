@@ -7,7 +7,9 @@ function create() {
   win = new BrowserWindow({ width: 1100, height: 720, minWidth: 820, title: 'Facuedu.uy Account',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false } });
   win.setMenuBarVisibility(false);
-  win.loadFile('renderer/index.html');
+  win.webContents.on('before-input-event', (e, i) => { if (i.type === 'keyDown' && (i.key === 'F12' || (i.control && i.shift && i.key.toLowerCase() === 'i'))) win.webContents.toggleDevTools(); });
+  win.webContents.on('did-fail-load', (_, code, desc, url) => win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent('<pre style="padding:20px;font:14px monospace;color:#b3261e">No se pudo cargar la interfaz:\n' + desc + ' (' + code + ')\n' + url + '\n\nRevisá que exista la carpeta renderer/ con index.html, app.js y style.css.</pre>')));
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 }
 const okUrl = u => { try { const x = new URL(u); return x.protocol === 'https:' && ALLOWED.includes(x.hostname); } catch { return false; } };
 ipcMain.handle('config', () => cfg);
