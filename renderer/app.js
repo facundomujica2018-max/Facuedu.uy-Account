@@ -2,14 +2,14 @@ const show = m => { const r = document.getElementById('root'); r.innerHTML = '<p
 addEventListener('error', e => show('Error: ' + e.message));
 addEventListener('unhandledrejection', e => show('Error: ' + (e.reason?.stack || e.reason)));
 const V = 'https://www.gstatic.com/firebasejs/10.14.1/';
-let initializeApp, getFirestore, doc, onSnapshot, deleteDoc, db;
+let initializeApp, initializeFirestore, doc, onSnapshot, deleteDoc, db;
 try {
   ({ initializeApp } = await import(V + 'firebase-app.js'));
-  ({ getFirestore, doc, onSnapshot, deleteDoc } = await import(V + 'firebase-firestore.js'));
-  db = getFirestore(initializeApp({
+  ({ initializeFirestore, doc, onSnapshot, deleteDoc } = await import(V + 'firebase-firestore.js'));
+  db = initializeFirestore(initializeApp({
     apiKey: "AIzaSyAgvjexi9aGWuelBY21pSSvX-IqbRaR1sA", authDomain: "facueducorporation.firebaseapp.com",
     projectId: "facueducorporation", storageBucket: "facueducorporation.firebasestorage.app",
-    messagingSenderId: "413505768292", appId: "1:413505768292:web:177055456a55c50d988871" }));
+    messagingSenderId: "413505768292", appId: "1:413505768292:web:177055456a55c50d988871" }), { experimentalAutoDetectLongPolling: true });
 } catch (e) { show('No se pudo cargar Firebase. Revisá tu conexión a internet.\n\n' + e); throw e; }
 const APPS = [
   { id: 'search', name: 'Facuedu.uy Search', url: 'https://facuedusearch.netlify.app/' },
@@ -34,7 +34,7 @@ function listen() {
     S.settings.first ||= (d.displayName || '').split(' ')[0]; S.settings.last ||= (d.displayName || '').split(' ').slice(1).join(' ');
     S.sessions.unshift({ at: Date.now(), method: d.method || 'web', note: 'Vinculación de la app' });
     delete S.code; save(); deleteDoc(snap.ref).catch(() => {}); unsub(); render();
-  });
+  }, err => document.querySelector('.code')?.insertAdjacentHTML('afterend', '<p style="color:#b3261e">Sin conexión con Firestore: ' + esc(err.code) + '</p>'));
 }
 function openApp(a) { S.used[a.id] = Date.now(); save(); if (S.settings.disabled.includes(a.id)) return alert('Esa app está desactivada en Configuración.'); window.api.openApp(a.url, S.profile); }
 
@@ -69,7 +69,7 @@ const views = {
   <div class="card"><h3>Newsletter</h3><button class="btn sec" id="nl">${s.newsletter ? 'Eliminar newsletter de Facuedu.uy' : 'Volver a suscribirme'}</button></div>
   <div class="card"><h3>Zona de riesgo</h3><button class="btn danger" id="del">Eliminar cuenta de Facuedu.uy</button> <button class="btn sec" id="out">Cerrar sesión en esta app</button></div>`; }
 };
-function link() { return `<div class="app" style="display:block;max-width:560px;margin:8vh auto;padding:20px"><h2>Vincular tu cuenta</h2>
+function link() { return `<div class="app" style="display:block;max-width:560px;margin:8vh auto;padding:20px"><img src="logo.png" alt="Facuedu.uy Account" style="width:96px;display:block;margin:0 auto 12px"><h2 style="text-align:center">Vincular tu cuenta</h2>
 <div class="card"><p>1. Abrí la página de inicio de sesión e ingresá con Google o con enlace mágico.</p><button class="btn" id="web">Abrir página de inicio de sesión</button>
 <p>2. Pegá este código en la página:</p><div class="code">${esc(S.code)}</div><p class="mut">3. Esperá: esta pantalla se actualiza sola cuando se vincule.</p></div></div>`; }
 
@@ -77,7 +77,7 @@ function render() {
   document.documentElement.dataset.theme = S.settings.theme;
   const root = $('#root');
   if (!S.profile) { listen(); root.innerHTML = link(); $('#web').onclick = () => window.api.openExternal(cfg.loginUrl); return; }
-  root.innerHTML = `<div class="app"><nav><h1>Facuedu.uy Account</h1>${[['inicio', 'Inicio'], ['apps', 'Apps'], ['fan', 'FAN'], ['config', 'Configuración']].map(([k, l]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}<span class="gap"></span><button class="don" id="don">Donar</button>
+  root.innerHTML = `<div class="app"><nav><h1 class="brand"><img src="logo.png" alt="">Facuedu.uy Account</h1>${[['inicio', 'Inicio'], ['apps', 'Apps'], ['fan', 'FAN'], ['config', 'Configuración']].map(([k, l]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}<span class="gap"></span><button class="don" id="don">Donar</button>
   <div class="row" style="padding:10px 6px"><img class="av" style="width:34px;height:34px" src="${esc(S.settings.photo || S.profile.photoURL)}" alt=""><div style="font-size:12px">${esc(dn())}<br>${esc(S.profile.email)}</div></div></nav><main>${views[tab]()}</main></div>`;
   root.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
   $('#don').onclick = () => window.api.openExternal(DONATE);
