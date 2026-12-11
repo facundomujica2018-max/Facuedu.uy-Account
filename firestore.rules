@@ -1,12 +1,38 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Vinculación: solo quien inició sesión crea el doc; la app lo lee con el código secreto y lo borra.
+
+    function owner(uid) { return request.auth != null && request.auth.uid == uid; }
+    function okUser() {
+      return request.resource.data.keys().hasOnly(['email','displayName','photoURL','settings'])
+        && (!('photo' in request.resource.data.settings) || request.resource.data.settings.photo.size() < 300000);
+    }
+
+    // Código de vinculación: lo crea la web y lo lee (y borra) la app que conoce el código.
     match /links/{code} {
-      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid
-                    && code.matches('FCE-pR5:[A-Z2-9]{10}');
-      allow get, delete: if true;
+      allow create: if code.matches('FCE-pR5:[A-Z2-9]{10}')
+        && request.resource.data.keys().hasOnly(['type','idToken','accessToken','email','link','at'])
+        && request.resource.data.type in ['google','emailLink']
+        && request.resource.data.get('idToken','').size() < 4000
+        && request.resource.data.get('accessToken','').size() < 4000
+        && request.resource.data.get('link','').size() < 2000
+        && request.resource.data.at == request.time;
+      allow get, delete: if code.matches('FCE-pR5:[A-Z2-9]{10}');
       allow list, update: if false;
+    }
+
+    // Cada persona accede solo a lo suyo.
+    match /users/{uid} {
+      allow read, delete: if owner(uid);
+      allow create, update: if owner(uid) && okUser();
+
+      match /sessions/{id} {
+        allow read, delete: if owner(uid);
+        allow create: if owner(uid)
+          && request.resource.data.keys().hasOnly(['at','method','device'])
+          && request.resource.data.at == request.time;
+        allow update: if false;
+      }
     }
   }
 }
