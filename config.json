@@ -1,1 +1,5 @@
-{ "fanEndpoint": "", "loginUrl": "https://facundomujica2018-max.github.io/Facuedu.uy-Account/login/" }
+{
+  "fanEndpoint": "",
+  "backendUrl": "https://script.google.com/macros/s/AKfycbxCBCEhL_n9JuDPVweIRZSS8_cplQItsgEkNuufXhnV6pTF_kec8vx0q98fRBfRHZBj-A/exec",
+  "loginUrl": "https://facundomujica2018-max.github.io/Facuedu.uy-Account/login/"
+}
