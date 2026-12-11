@@ -1,31 +1,76 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Iniciar sesión · Facuedu.uy</title><link rel="icon" href="../logo.png">
-<style>:root{--bg:#f2f5f3;--c:#fff;--ink:#13222c;--ac:#1d6b57;--l:#d8e0dc}@media(prefers-color-scheme:dark){:root{--bg:#0f1a20;--c:#17262e;--ink:#e8f0ed;--ac:#4fc4a0;--l:#26383f}}
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
-main{background:var(--c);border:1px solid var(--l);border-radius:12px;padding:26px;width:min(420px,92vw)}h1{font-size:22px;margin:0 0 6px}
-button,input{font:inherit;width:100%;padding:10px;border-radius:8px;border:1px solid var(--l);margin:6px 0;background:var(--bg);color:var(--ink)}
-button{background:var(--ac);color:#fff;border:0;cursor:pointer}button.s{background:transparent;color:var(--ink);border:1px solid var(--l)}
-#msg{min-height:24px;font-size:14px}.hide{display:none}</style></head><body><main>
-<img src="../logo.png" alt="" width="64" height="64"><h1>Facuedu.uy</h1><p id="msg"></p>
-<section id="a"><button id="g">Continuar con Google</button><input id="em" type="email" placeholder="tu@correo.com" autocomplete="email"><button class="s" id="ml">Enviarme un enlace mágico</button></section>
-<section id="b" class="hide"><p>Pegá el código que aparece en la app (empieza con <b>FCE-pR5:</b>)</p><input id="cd" placeholder="FCE-pR5:XXXXXXXXXX" autocomplete="off"><p id="who" style="font-size:14px;margin:0"></p><p style="font-size:13px;opacity:.8">Vas a darle acceso a tu cuenta a la app que muestra este código. Hacelo solo si el código lo generaste vos.</p><button id="lk">Vincular con la app</button></section>
-<script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,sendSignInLinkToEmail,isSignInWithEmailLink} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {initializeFirestore,doc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-const app=initializeApp({apiKey:"AIzaSyAgvjexi9aGWuelBY21pSSvX-IqbRaR1sA",authDomain:"facueducorporation.firebaseapp.com",projectId:"facueducorporation",storageBucket:"facueducorporation.firebasestorage.app",messagingSenderId:"413505768292",appId:"1:413505768292:web:177055456a55c50d988871"});
-const auth=getAuth(app),db=initializeFirestore(app,{experimentalAutoDetectLongPolling:true}),$=s=>document.querySelector(s),say=t=>$('#msg').textContent=t;let method='google';
-let pending=null;
-const showCode=(t,who)=>{pending&&($('#a').classList.add('hide'),$('#b').classList.remove('hide'));say(t+' Falta vincular la app.');$('#who').textContent='Cuenta: '+who};
-$('#g').onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).then(r=>{const c=GoogleAuthProvider.credentialFromResult(r);pending={type:'google',idToken:c?.idToken||'',accessToken:c?.accessToken||''};showCode('Hola, '+(r.user.displayName||r.user.email)+'.',r.user.email)}).catch(e=>say('No se pudo iniciar con Google: '+e.code));
-$('#ml').onclick=async()=>{const e=$('#em').value.trim();if(!e)return say('Escribí tu correo.');
- try{await sendSignInLinkToEmail(auth,e,{url:location.origin+location.pathname,handleCodeInApp:true});localStorage.fceEmail=e;say('Te enviamos un enlace. Abrilo en este mismo navegador.')}catch(x){say('No se pudo enviar el enlace: '+x.code)}};
-if(isSignInWithEmailLink(auth,location.href)){const e=localStorage.fceEmail||prompt('Confirmá tu correo');
- pending={type:'emailLink',email:e,link:location.href};history.replaceState({},'',location.pathname);showCode('Enlace verificado.',e)}
-$('#lk').onclick=async()=>{const c=$('#cd').value.trim().toUpperCase().replace('FCE-PR5:','FCE-pR5:');
- if(!pending)return say('Primero iniciá sesión.');
- if(!/^FCE-pR5:[A-Z2-9]{10}$/.test(c))return say('El código no es válido. Copialo tal cual aparece en la app.');
- say('Vinculando…');
- try{await Promise.race([setDoc(doc(db,'links',c),{...pending,at:serverTimestamp()}),new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),12000))]);
- pending=null;$('#b').classList.add('hide');say('¡Listo! Ya podés cerrar esta ventana: tu cuenta quedó vinculada en la app.')}
- catch(x){say(x.code==='timeout'?'Firestore no responde. Revisá que la base de datos esté creada en Firebase, desactivá el VPN o los bloqueadores y probá de nuevo.':x.code==='permission-denied'?'Firestore rechazó la escritura: publicá las reglas de firestore.rules.':'No se pudo vincular: '+(x.code||x.message))}};
-</script></main></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Facuedu.uy</title>
+<meta name="description" content="Tu cuenta y tus apps de Facuedu.uy en un solo lugar.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Facuedu.uy">
+<meta property="og:title" content="Facuedu.uy">
+<meta property="og:description" content="Tu cuenta y tus apps de Facuedu.uy en un solo lugar.">
+<meta property="og:url" content="https://facundomujica2018-max.github.io/Facuedu.uy-Account/">
+<meta property="og:image" content="https://facundomujica2018-max.github.io/Facuedu.uy-Account/og-image.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Logo de Facuedu.uy®">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1d6b57">
+<link rel="icon" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<style>
+:root{--bg:#f3f6f4;--card:#fff;--ink:#13222c;--mut:#5b6b74;--ac:#1d6b57;--sun:#f0b429;--line:#dbe3df;--sh:0 1px 2px #13222c14,0 8px 24px #13222c0f}
+@media(prefers-color-scheme:dark){:root{--bg:#0d171c;--card:#16252d;--ink:#e8f0ed;--mut:#9bb0a9;--ac:#4fc4a0;--line:#25373f;--sh:0 1px 2px #0006}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:radial-gradient(900px 420px at 50% -120px,#1d6b5726,transparent),var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+header{text-align:center;padding:56px 20px 8px}
+header img{width:92px;height:92px;display:block;margin:0 auto 14px}
+h1{margin:0;font-size:clamp(28px,5vw,40px);letter-spacing:-.02em}
+header p{margin:8px auto 0;max-width:460px;color:var(--mut);font-size:17px}
+main{flex:1;width:min(920px,100%);margin:0 auto;padding:32px 20px 24px}
+.label{margin:0 0 14px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+a.card{display:flex;flex-direction:column;gap:14px;padding:22px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh);color:inherit;text-decoration:none;transition:transform .15s,box-shadow .15s,border-color .15s}
+a.card:hover{transform:translateY(-3px);border-color:var(--ac);box-shadow:0 14px 30px #13222c22}
+a.card:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.tile{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 60%,#000))}
+.tile svg{width:26px;height:26px}
+.card h2{margin:0;font-size:19px}
+.card p{margin:0;color:var(--mut);font-size:15px}
+.go{margin-top:auto;display:flex;align-items:center;justify-content:space-between;padding-top:14px;border-top:1px solid var(--line);font-weight:600;color:var(--ac)}
+.go svg{width:18px;height:18px;transition:transform .15s}
+a.card:hover .go svg{transform:translateX(4px)}
+footer{padding:22px 20px 34px;text-align:center;color:var(--mut);font-size:13px}
+footer img{width:22px;height:22px;vertical-align:middle;margin-right:6px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <img src="logo.png" alt="Facuedu.uy®">
+  <h1>Facuedu.uy</h1>
+  <p>Elegí a dónde querés entrar.</p>
+</header>
+<main>
+  <p class="label">Entrar a</p>
+  <div class="grid">
+    <a class="card" href="login/" style="--c:#1d6b57">
+      <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div>
+      <div><h2>Mi cuenta</h2><p>Iniciá sesión y vinculá la app de Facuedu.uy Account.</p></div>
+      <span class="go">Iniciar sesión <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+    <a class="card" href="colaboraciones/" style="--c:#b7791f">
+      <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.5-9.3-9A5.2 5.2 0 0 1 12 6a5.2 5.2 0 0 1 9.3 6c-2.3 4.5-9.3 9-9.3 9z"/></svg></div>
+      <div><h2>Colaboraciones</h2><p>Apoyá el proyecto con una colaboración.</p></div>
+      <span class="go">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+    <a class="card" href="https://fac-u1.github.io/facuedu-search-app/" style="--c:#2563a8">
+      <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></div>
+      <div><h2>Facuedu.uy Search</h2><p>El buscador de Facuedu.uy.</p></div>
+      <span class="go">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+  </div>
+</main>
+<footer><img src="logo.png" alt="">Facuedu.uy® · Todos los derechos reservados</footer>
+</body>
+</html>
