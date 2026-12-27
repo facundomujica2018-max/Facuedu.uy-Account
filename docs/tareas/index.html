@@ -1,0 +1,22 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Facuedu Tareas</title>
+<meta name="description" content="Tus tareas con prioridades y fechas, con tu cuenta de Facuedu.uy."><meta property="og:title" content="Facuedu Tareas"><meta property="og:description" content="Tus tareas con prioridades y fechas, con tu cuenta de Facuedu.uy."><meta property="og:image" content="https://facundomujica2018-max.github.io/Facuedu.uy-Account/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#1d6b57"><link rel="icon" href="../logo.png"></head>
+<body><div id="root"><p style="padding:24px;font:16px system-ui;color:#5b6b74">Cargando…</p></div>
+<script>setTimeout(function(){if(!window.__fcore)document.getElementById("root").innerHTML='<div style="max-width:460px;margin:12vh auto;padding:0 20px;font:16px/1.5 system-ui"><h2>No se pudo cargar la app</h2><p>Falta el archivo <b>docs/core.js</b> en el repositorio, o no hay conexión con Firebase (revisá también bloqueadores y VPN).</p></div>'},5000)</script>
+<script type="module">
+import {start,esc,hoy} from '../core.js';
+const P={1:['Alta','#b3261e'],2:['Media','#b7791f'],3:['Baja','#1d6b57']};
+start({id:'tareas',title:'Facuedu Tareas',boot(main,api){
+  let items=[],f='todas';
+  main.insertAdjacentHTML('beforeend',`<form class="card row" id="f"><input id="x" placeholder="Nueva tarea…" aria-label="Nueva tarea" required maxlength="200" style="flex:1;min-width:180px"><select id="p" aria-label="Prioridad"><option value="1">Alta</option><option value="2" selected>Media</option><option value="3">Baja</option></select><input id="d" type="date" aria-label="Fecha límite"><button class="btn">Agregar</button></form><div class="row" id="tabs" style="margin-bottom:12px"></div><div class="card" id="list"></div>`);
+  const $=s=>main.querySelector(s);
+  const draw=()=>{const today=hoy(),open=items.filter(i=>!i.done).length;
+    $('#tabs').innerHTML=[['todas','Todas'],['pendientes',`Pendientes (${open})`],['hechas','Hechas']].map(([k,l])=>`<button class="btn sec${f===k?' on':''}" data-f="${k}">${l}</button>`).join('')+(items.some(i=>i.done)?'<button class="btn sec" id="clr" style="margin-left:auto">Borrar hechas</button>':'');
+    const v=items.filter(i=>f==='todas'||(f==='hechas')===!!i.done).sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.prio||2)-(b.prio||2)||(a.due||'9').localeCompare(b.due||'9')||b.at-a.at);
+    $('#list').innerHTML=v.map(i=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><input type="checkbox" data-c="${i.id}" ${i.done?'checked':''} aria-label="Hecha"><span style="flex:1;${i.done?'text-decoration:line-through;opacity:.6':''}">${esc(i.text)}</span>${i.due?`<span class="chip" style="${!i.done&&i.due<today?'color:var(--bad)':''}">${esc(i.due)}</span>`:''}<span class="chip" style="color:${P[i.prio||2][1]}">${P[i.prio||2][0]}</span><button class="btn sec" data-r="${i.id}" aria-label="Eliminar">×</button></div>`).join('')||'<p class="mut">No hay tareas.</p>'};
+  $('#f').onsubmit=async e=>{e.preventDefault();const x=$('#x').value.trim();if(!x)return;await api.add({text:x,prio:+$('#p').value,due:$('#d').value||'',done:false});$('#x').value='';$('#d').value=''};
+  $('#list').onchange=e=>{const c=e.target.dataset.c;if(c)api.update(c,{done:e.target.checked})};
+  $('#list').onclick=e=>{const r=e.target.closest('[data-r]');if(r)api.remove(r.dataset.r)};
+  $('#tabs').onclick=e=>{const b=e.target.closest('[data-f]');if(b){f=b.dataset.f;draw()}if(e.target.id==='clr'&&confirm('¿Borrar todas las tareas hechas?'))items.filter(i=>i.done).forEach(i=>api.remove(i.id))};
+  api.watch(x=>{items=x;draw()});draw();
+}});
+</script></body></html>
