@@ -1,0 +1,25 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Facuedu Notas</title>
+<meta name="description" content="Tus notas en la nube, con tu cuenta de Facuedu.uy."><meta property="og:title" content="Facuedu Notas"><meta property="og:description" content="Tus notas en la nube, con tu cuenta de Facuedu.uy."><meta property="og:image" content="https://facundomujica2018-max.github.io/Facuedu.uy-Account/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#1d6b57"><link rel="icon" href="../logo.png"></head>
+<body><div id="root"><p style="padding:24px;font:16px system-ui;color:#5b6b74">Cargando…</p></div>
+<script>setTimeout(function(){if(!window.__fcore)document.getElementById("root").innerHTML='<div style="max-width:460px;margin:12vh auto;padding:0 20px;font:16px/1.5 system-ui"><h2>No se pudo cargar la app</h2><p>Falta el archivo <b>docs/core.js</b> en el repositorio, o no hay conexión con Firebase (revisá también bloqueadores y VPN).</p></div>'},5000)</script>
+<script type="module">
+import {start,esc} from '../core.js';
+start({id:'notas',title:'Facuedu Notas',boot(main,api){
+  let notes=[],cur=null,shown=null,editing=null,q='',t;
+  main.insertAdjacentHTML('beforeend',`<div class="split"><aside class="card"><div class="row"><input id="q" placeholder="Buscar…" aria-label="Buscar" style="flex:1;min-width:0"><button class="btn" id="new">Nueva</button></div><div id="list"></div></aside><section class="card" id="ed"></section></div>`);
+  const $=s=>main.querySelector(s);
+  const list=()=>{const f=notes.filter(n=>((n.title||'')+' '+(n.body||'')).toLowerCase().includes(q)).sort((a,b)=>(b.upd||0)-(a.upd||0));
+    $('#list').innerHTML=f.map(n=>`<button class="item${n.id===cur?' on':''}" data-id="${n.id}"><b>${esc(n.title||'Sin título')}</b><small>${esc((n.body||'').slice(0,70))||'&nbsp;'}</small></button>`).join('')||'<p class="mut">No hay notas.</p>'};
+  const save=n=>{clearTimeout(t);$('#st').textContent='Guardando…';t=setTimeout(async()=>{await api.update(n.id,{title:n.title,body:n.body,upd:Date.now()});const s=$('#st');if(s)s.textContent='Guardado'},600)};
+  const edit=()=>{const n=notes.find(x=>x.id===cur);editing=n||null;shown=n?cur:null;
+    $('#ed').innerHTML=n?`<input id="t" value="${esc(n.title)}" placeholder="Título" aria-label="Título" style="width:100%;font-weight:700;font-size:18px"><textarea id="b" rows="14" placeholder="Escribí tu nota…" aria-label="Nota" style="margin-top:10px">${esc(n.body)}</textarea><div class="row" style="margin-top:8px"><span class="mut" id="st"></span><button class="btn danger" id="del" style="margin-left:auto">Eliminar</button></div>`:'<p class="mut">Elegí una nota o creá una nueva.</p>';
+    if(!n)return;
+    $('#t').oninput=e=>{n.title=e.target.value;list();save(n)};$('#b').oninput=e=>{n.body=e.target.value;list();save(n)};
+    $('#del').onclick=async()=>{if(!confirm('¿Eliminar esta nota?'))return;clearTimeout(t);cur=null;await api.remove(n.id);edit();list()}};
+  $('#new').onclick=async()=>{const r=await api.add({title:'',body:'',upd:Date.now()});if(r){cur=r.id;list();edit()}};
+  $('#q').oninput=e=>{q=e.target.value.toLowerCase();list()};
+  $('#list').onclick=e=>{const b=e.target.closest('[data-id]');if(b){cur=b.dataset.id;list();edit()}};
+  api.watch(items=>{notes=items.map(x=>editing&&x.id===editing.id?editing:x);if(cur&&!notes.some(x=>x.id===cur))cur=null;list();if(cur!==shown)edit()});
+  edit();
+}});
+</script></body></html>
