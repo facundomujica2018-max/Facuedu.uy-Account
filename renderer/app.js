@@ -16,7 +16,11 @@ try {
 } catch (e) { show('No se pudo cargar Firebase. Revisá tu conexión a internet.\n\n' + e); throw e; }
 const APPS = [
   { id: 'search', name: 'Facuedu.uy Search', desc: 'El buscador de Facuedu.uy.', color: '#1d6b57', url: 'https://facuedusearch.netlify.app/' },
-  { id: 'colab', name: 'Colaboraciones Facuedu', desc: 'Apoyá el proyecto con una colaboración.', color: '#b7791f', url: 'https://colaboracionesfacuedu.netlify.app/' }];
+  { id: 'colab', name: 'Colaboraciones Facuedu', desc: 'Apoyá el proyecto con una colaboración.', color: '#b7791f', url: 'https://colaboracionesfacuedu.netlify.app/' },
+  { id: 'notas', name: 'Facuedu Notas', desc: 'Tus notas en la nube.', color: '#7c3aed', url: 'https://facundomujica2018-max.github.io/Facuedu.uy-Account/notas/' },
+  { id: 'tareas', name: 'Facuedu Tareas', desc: 'Tus tareas con prioridades.', color: '#0f766e', url: 'https://facundomujica2018-max.github.io/Facuedu.uy-Account/tareas/' },
+  { id: 'gastos', name: 'Facuedu Gastos', desc: 'Tus gastos por mes.', color: '#c2410c', url: 'https://facundomujica2018-max.github.io/Facuedu.uy-Account/gastos/' },
+  { id: 'habitos', name: 'Facuedu Hábitos', desc: 'Tus hábitos y tu racha.', color: '#be123c', url: 'https://facundomujica2018-max.github.io/Facuedu.uy-Account/habitos/' }];
 const ICONS = {
   inicio: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   apps: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
