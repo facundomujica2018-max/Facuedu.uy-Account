@@ -20,6 +20,7 @@
 <link rel="apple-touch-icon" href="../logo.png">
 <script src="https://web.squarecdn.com/v1/square.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://facundomujica2018-max.github.io/Facuedu.uy-Account/mfa-gate.js"></script>
 <style>
   :root { --bg:#f5f7fb; --surface:#fff; --text:#1d2433; --muted:#6b7388; --primary:#2563eb; --primary-dark:#1e4fc2; --border:#e3e7f0; --error:#b91c1c; --ok:#15803d; }
   @media (prefers-color-scheme: dark) {
@@ -172,6 +173,7 @@
   const pesos = (n) => "$" + n + " UYU";
 
   const sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+  if (window.FacueduMFA) FacueduMFA.supabase(sb, CONFIG.SUPABASE_URL); // verificación en 2 pasos
   let payments = null, card = null, seleccion = null, sesion = null, modoRegistro = false;
 
   function mostrar(sel, texto, esError = false) {
